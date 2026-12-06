@@ -231,7 +231,8 @@ label { display: grid; gap: 0.2rem; }
   color: white;
   font-size: 1.2rem;
   line-height: 1.2;
-  text-shadow: 2px 2px 0 var(--navy);
+  /* เงานุ่ม: เงาแข็งทำให้อักษรไทยเส้นบางอ่านยาก */
+  text-shadow: 0 1px 2px rgba(42, 31, 84, 0.7), 0 0 10px rgba(42, 31, 84, 0.35);
 }
 .poster-spark { position: absolute; color: white; font-size: 1.6rem; }
 .poster-spark.s1 { top: 8%; right: 12%; }
@@ -307,9 +308,7 @@ label { display: grid; gap: 0.2rem; }
   font-family: 'Gloock', serif;
 }
 .zone { margin-bottom: 1rem; padding: 0.5rem; border-radius: 12px; }
-.zone-vip { background: #ffe0ef; }
-.zone-a { background: #ece5ff; }
-.zone-b { background: #dcf7f3; }
+.zone-swatch { display: inline-block; width: 0.9rem; height: 0.9rem; margin-right: 0.4rem; border: 2px solid var(--navy); border-radius: 4px; vertical-align: -0.1rem; }
 .zone-label { font-size: 0.95rem; margin-bottom: 0.3rem; }
 .zone-seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 480px; margin: 0 auto; }
 .seat {

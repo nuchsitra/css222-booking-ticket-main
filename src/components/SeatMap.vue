@@ -5,7 +5,7 @@
 -->
 <script setup>
 import { computed } from 'vue'
-import { formatBaht } from '../utils.js'
+import { formatBaht, zoneColor } from '../utils.js'
 
 const props = defineProps({ seats: Array })
 const selected = defineModel({ type: Array, required: true })
@@ -45,7 +45,7 @@ function toggle(seat) {
   <div class="seat-map">
     <div class="stage">STAGE</div>
 
-    <div v-for="z in zones" :key="z.zone" class="zone" :class="'zone-' + z.zone.toLowerCase()">
+    <div v-for="(z, i) in zones" :key="z.zone" class="zone" :style="{ background: zoneColor(i) }">
       <div class="zone-label">โซน {{ z.zone }} · {{ formatBaht(z.price) }}</div>
       <div class="zone-seats">
         <button

@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 import { select, change, transaction, startAction } from '../db.js'
 import { currentUser } from '../session.js'
 import { go } from '../router.js'
-import { formatDate, formatBaht } from '../utils.js'
+import { formatDate, formatBaht, zoneColor } from '../utils.js'
 import ConcertPoster from '../components/ConcertPoster.vue'
 import SeatMap from '../components/SeatMap.vue'
 
@@ -78,8 +78,8 @@ loadConcert()
 
         <h3>ราคาบัตร</h3>
         <table class="price-table">
-          <tr v-for="z in zones" :key="z.Zone">
-            <td><b>โซน {{ z.Zone }}</b></td>
+          <tr v-for="(z, i) in zones" :key="z.Zone">
+            <td><i class="zone-swatch" :style="{ background: zoneColor(i) }"></i><b>โซน {{ z.Zone }}</b></td>
             <td>{{ formatBaht(z.Price) }}</td>
             <td :class="z.Available === 0 ? 'muted' : 'ok'">
               {{ z.Available === 0 ? 'เต็มแล้ว' : `ว่าง ${z.Available}/${z.Total}` }}
