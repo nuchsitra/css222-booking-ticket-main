@@ -6,6 +6,7 @@
 //    #/my            บัตรของฉัน
 //    #/login         เข้าสู่ระบบ
 //    #/register      สมัครสมาชิก
+//    #/profile       ข้อมูลส่วนตัว
 //    #/admin         จัดการระบบ (เฉพาะ admin)
 //    #/flow          เส้นทางข้อมูล (หน้าอธิบายฐานข้อมูล)
 //    #/about         โครงสร้างโปรเจกต์
@@ -20,7 +21,11 @@ function readHash() {
 
 export const route = ref(readHash())
 
-window.addEventListener('hashchange', () => {
+// หน้าก่อนหน้าในเว็บเรา (ไว้พากลับหลังล็อกอิน) เช่น 'concert/3'
+export let previousPath = ''
+
+window.addEventListener('hashchange', (e) => {
+  previousPath = new URL(e.oldURL).hash.replace('#/', '')
   route.value = readHash()
   window.scrollTo(0, 0)
 })

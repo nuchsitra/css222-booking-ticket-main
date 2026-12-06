@@ -36,20 +36,30 @@ INSERT INTO Concert_Artists (Concert_ID, Artists_ID) VALUES
   (4, 7), (4, 2);
 
 -- สร้างที่นั่งให้ทุกคอนเสิร์ตอัตโนมัติ (ไม่ต้องพิมพ์ทีละแถว)
---   numbers = ตัวเลข 1–36 (สร้างด้วย WITH RECURSIVE)
---   zones   = โซน, ราคา, จำนวนที่นั่ง
---   คอนเสิร์ต 4 งาน × (20 + 36 + 36) ที่ = 368 แถว
+--   numbers = ตัวเลข 1–80 (สร้างด้วย WITH RECURSIVE)
+--   zones   = คอนเสิร์ตไหน มีโซนอะไร ราคาเท่าไร กี่ที่นั่ง (แต่ละงานจัดโซนไม่เหมือนกัน)
 WITH RECURSIVE
-  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 36),
-  zones(zone, price, seats) AS (
-    SELECT 'VIP', 4500, 20 UNION ALL
-    SELECT 'A',   2800, 36 UNION ALL
-    SELECT 'B',   1500, 36
+  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 80),
+  zones(concert_id, zone, price, seats) AS (
+    -- 1 Neon Dream Fest: อารีน่าใหญ่ 4 โซน
+    SELECT 1, 'VIP', 4500, 20 UNION ALL
+    SELECT 1, 'A',   2800, 36 UNION ALL
+    SELECT 1, 'B',   1500, 36 UNION ALL
+    SELECT 1, 'C',    900, 40 UNION ALL
+    -- 2 Y2K Party Night: ปาร์ตี้ ส่วนใหญ่เป็นโซนยืน
+    SELECT 2, 'VIP', 4500, 12 UNION ALL
+    SELECT 2, 'GA',  1500, 60 UNION ALL
+    -- 3 สายลมแห่งรัก Live: โรงละคร มีชั้นบน
+    SELECT 3, 'A',       2800, 30 UNION ALL
+    SELECT 3, 'B',       2000, 30 UNION ALL
+    SELECT 3, 'BALCONY', 1200, 24 UNION ALL
+    -- 4 Indie Garden: กลางแจ้ง VIP ไม่กี่ที่ + โซนยืนในสวน
+    SELECT 4, 'VIP',   4500, 10 UNION ALL
+    SELECT 4, 'STAND',  990, 80
   )
 INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
-SELECT c.Concert_ID, z.zone, numbers.n, z.price
-FROM Concert c
-CROSS JOIN zones z
+SELECT z.concert_id, z.zone, numbers.n, z.price
+FROM zones z
 JOIN numbers ON numbers.n <= z.seats;
 
 -- ลูกค้าตัวอย่าง (บัญชีสำหรับเดโม: demo / 1234)

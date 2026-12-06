@@ -1,6 +1,6 @@
 <!--
   หน้าจัดการระบบ (เฉพาะ admin)
-  แท็บ: ภาพรวม · คอนเสิร์ต (เพิ่ม/แก้/ลบ) · ศิลปิน · การจองทั้งหมด
+  แท็บ: ภาพรวม · คอนเสิร์ต (เพิ่ม/แก้/ลบ + ศิลปิน + จัดการโซนและที่นั่ง) · ศิลปิน · การจองทั้งหมด (ยกเลิกที่ค้างจ่ายได้)
 -->
 <script setup>
 import { ref } from 'vue'
@@ -19,12 +19,19 @@ const bookings = ref([])
 const emptyForm = () => ({
   Concert_Name: '', Concert_Date: '', Concert_Time: '19:00',
   Venue_Name: '', Venue_Address: '', Description: '',
-  artistIds: [], priceVip: 4500, priceA: 2800, priceB: 1500,
+  artistIds: [],
+  zones: [
+    { zone: 'VIP', seats: 20, price: 4500 },
+    { zone: 'A', seats: 36, price: 2800 },
+    { zone: 'B', seats: 36, price: 1500 },
+  ],
 })
 const form = ref(emptyForm())
 const editingId = ref(null)
 const showForm = ref(false)
 const newArtist = ref('')
+const zones = ref([]) // โซนของคอนเสิร์ตที่กำลังแก้ไข (จาก zoneSummary)
+const newZone = ref({ zone: '', seats: 20, price: 1000 })
 const message = ref('')
 
 // ---------- โหลดข้อมูล ----------
@@ -49,19 +56,88 @@ function openAddForm() {
 }
 
 function openEditForm(c) {
-  form.value = { ...emptyForm(), ...c }
+  startAction('admin-edit')
+  const artistIds = select('concertArtists', [c.Concert_ID]).map((a) => a.Artists_ID)
+  form.value = { ...emptyForm(), ...c, artistIds }
   editingId.value = c.Concert_ID
   showForm.value = true
+  loadZones()
+}
+
+// ---------- โซนและที่นั่ง (ตอนแก้ไขคอนเสิร์ต) ----------
+function loadZones() {
+  zones.value = select('zoneSummary', [editingId.value]).map((z) => ({ ...z, newPrice: z.Price, addSeats: 10 }))
+}
+
+// โซนที่มีคนจองแล้ว ห้ามเปลี่ยนราคา/ลบ (ไม่งั้นราคาในการจองเดิมจะไม่ตรง)
+const isBooked = (z) => z.Available < z.Total
+
+function addZone() {
+  const z = newZone.value
+  const name = z.zone.trim()
+  if (!name) return
+  if (zones.value.some((x) => x.Zone === name)) {
+    message.value = `มีโซน "${name}" อยู่แล้ว`
+    return
+  }
+  startAction('admin-zone')
+  change('createSeats', [editingId.value, name, z.seats, z.price])
+  message.value = `เพิ่มโซน ${name} (${z.seats} ที่) แล้ว`
+  newZone.value = { zone: '', seats: 20, price: 1000 }
+  afterZoneChange()
+}
+
+function addSeats(z) {
+  startAction('admin-zone')
+  change('createSeats', [editingId.value, z.Zone, z.addSeats, z.Price])
+  message.value = `เพิ่มที่นั่งโซน ${z.Zone} อีก ${z.addSeats} ที่แล้ว`
+  afterZoneChange()
+}
+
+function updatePrice(z) {
+  startAction('admin-zone')
+  change('updateZonePrice', [z.newPrice, editingId.value, z.Zone])
+  message.value = `เปลี่ยนราคาโซน ${z.Zone} เป็น ${formatBaht(z.newPrice)} แล้ว`
+  afterZoneChange()
+}
+
+function deleteZone(z) {
+  if (!confirm(`ลบโซน ${z.Zone} (${z.Total} ที่)?`)) return
+  startAction('admin-zone')
+  change('deleteZone', [editingId.value, z.Zone])
+  message.value = `ลบโซน ${z.Zone} แล้ว`
+  afterZoneChange()
+}
+
+function afterZoneChange() {
+  startAction('admin-zone')
+  loadZones()
+  concerts.value = select('adminConcertSales')
+}
+
+// ฟอร์มเพิ่มคอนเสิร์ต: เพิ่ม/ลบแถวโซน
+function addZoneRow() {
+  form.value.zones.push({ zone: '', seats: 20, price: 1000 })
 }
 
 function saveConcert() {
   const f = form.value
+  if (!editingId.value) {
+    const names = f.zones.map((z) => z.zone.trim())
+    if (names.length === 0) return (message.value = 'ต้องมีอย่างน้อย 1 โซน')
+    if (new Set(names).size !== names.length) return (message.value = 'ชื่อโซนซ้ำกัน')
+  }
   const info = [f.Concert_Name, f.Concert_Date, f.Concert_Time, f.Venue_Name, f.Venue_Address, f.Description]
 
   if (editingId.value) {
-    // แก้ไข
+    // แก้ไข: ข้อมูลคอนเสิร์ต + ศิลปิน (ลบการผูกเดิมทั้งหมด แล้วผูกใหม่ตามที่เลือก)
+    const id = editingId.value
     startAction('admin-edit')
-    change('updateConcert', [...info, editingId.value])
+    transaction(() => {
+      change('updateConcert', [...info, id])
+      change('deleteConcertArtists', [id])
+      for (const artistId of f.artistIds) change('addConcertArtist', [id, artistId])
+    })
     message.value = `แก้ไข "${f.Concert_Name}" แล้ว`
   } else {
     // เพิ่มใหม่: คอนเสิร์ต → ผูกศิลปิน → สร้างที่นั่ง (ทำเป็นชุดเดียวใน transaction)
@@ -69,9 +145,10 @@ function saveConcert() {
     transaction(() => {
       const { newId } = change('addConcert', info)
       for (const artistId of f.artistIds) change('addConcertArtist', [newId, artistId])
-      change('createSeats', [newId, f.priceVip, f.priceA, f.priceB])
+      for (const z of f.zones) change('createSeats', [newId, z.zone.trim(), z.seats, z.price])
     })
-    message.value = `เพิ่ม "${f.Concert_Name}" พร้อมที่นั่ง 92 ที่แล้ว`
+    const total = f.zones.reduce((sum, z) => sum + z.seats, 0)
+    message.value = `เพิ่ม "${f.Concert_Name}" พร้อมที่นั่ง ${total} ที่แล้ว`
   }
   showForm.value = false
   loadAll()
@@ -95,6 +172,19 @@ function deleteConcert(c) {
     message.value = 'ลบไม่สำเร็จ: ' + e.message
   }
   loadAll()
+}
+
+// ---------- ยกเลิกการจองที่ยังไม่จ่าย (คืนที่นั่ง) ----------
+function cancelBooking(b) {
+  if (!confirm(`ยกเลิกการจอง #${b.Booking_ID} ของ ${b.Customer_Name}? ที่นั่งจะถูกคืน`)) return
+  startAction('admin-cancel')
+  transaction(() => {
+    change('releaseSeats', [b.Booking_ID])
+    change('cancelBooking', [b.Booking_ID])
+  })
+  message.value = `ยกเลิกการจอง #${b.Booking_ID} แล้ว`
+  loadAll()
+  bookings.value = select('allBookings')
 }
 
 // ---------- ศิลปิน ----------
@@ -173,24 +263,56 @@ if (currentUser.value?.isAdmin) loadAll()
           <label class="wide">รายละเอียด <textarea v-model.trim="form.Description" rows="2"></textarea></label>
         </div>
 
-        <!-- ศิลปินและราคา ใช้ตอนเพิ่มใหม่เท่านั้น -->
+        <p><b>ศิลปิน</b> (เลือกได้หลายคน)</p>
+        <div class="chips">
+          <label v-for="a in artists" :key="a.Artists_ID" class="chip check" :class="{ on: form.artistIds.includes(a.Artists_ID) }">
+            <input v-model="form.artistIds" type="checkbox" :value="a.Artists_ID" /> {{ a.Name }}
+          </label>
+        </div>
+
+        <!-- ตอนเพิ่มใหม่: กำหนดโซนทั้งหมด แล้วสร้างพร้อมคอนเสิร์ต -->
         <template v-if="!editingId">
-          <p><b>ศิลปิน</b> (เลือกได้หลายคน)</p>
-          <div class="chips">
-            <label v-for="a in artists" :key="a.Artists_ID" class="chip check" :class="{ on: form.artistIds.includes(a.Artists_ID) }">
-              <input v-model="form.artistIds" type="checkbox" :value="a.Artists_ID" /> {{ a.Name }}
-            </label>
+          <p><b>โซนและที่นั่ง</b></p>
+          <div v-for="(z, i) in form.zones" :key="i" class="zone-row">
+            <label>โซน <input v-model="z.zone" required maxlength="10" /></label>
+            <label>จำนวนที่นั่ง <input v-model.number="z.seats" type="number" min="1" max="200" required /></label>
+            <label>ราคา (บาท) <input v-model.number="z.price" type="number" min="0" required /></label>
+            <button type="button" class="btn small danger" :disabled="form.zones.length === 1" @click="form.zones.splice(i, 1)">ลบ</button>
           </div>
-          <p><b>ราคาแต่ละโซน</b> (ระบบสร้างที่นั่งให้อัตโนมัติ)</p>
-          <div class="form-grid three">
-            <label>VIP (20 ที่) <input v-model.number="form.priceVip" type="number" min="0" required /></label>
-            <label>A (36 ที่) <input v-model.number="form.priceA" type="number" min="0" required /></label>
-            <label>B (36 ที่) <input v-model.number="form.priceB" type="number" min="0" required /></label>
+          <button type="button" class="btn small ghost" @click="addZoneRow">➕ เพิ่มโซน</button>
+        </template>
+
+        <!-- ตอนแก้ไข: จัดการโซนของคอนเสิร์ตนี้ (กดแล้วบันทึกทันที) -->
+        <template v-else>
+          <p><b>โซนและที่นั่ง</b> <small class="muted">โซนที่มีคนจองแล้ว เพิ่มที่นั่งได้อย่างเดียว</small></p>
+          <table class="data-table zone-table">
+            <thead><tr><th>โซน</th><th>ที่นั่ง</th><th>ราคา (บาท)</th><th>เพิ่มที่นั่ง</th><th></th></tr></thead>
+            <tbody>
+              <tr v-for="z in zones" :key="z.Zone">
+                <td><b>{{ z.Zone }}</b></td>
+                <td>{{ z.Total }} <small class="muted">(ว่าง {{ z.Available }})</small></td>
+                <td class="nowrap">
+                  <input v-model.number="z.newPrice" type="number" min="0" :disabled="isBooked(z)" />
+                  <button type="button" class="btn small ghost" :disabled="isBooked(z) || z.newPrice === z.Price" @click="updatePrice(z)">เปลี่ยนราคา</button>
+                </td>
+                <td class="nowrap">
+                  <input v-model.number="z.addSeats" type="number" min="1" max="200" />
+                  <button type="button" class="btn small ghost" @click="addSeats(z)">เพิ่ม</button>
+                </td>
+                <td><button type="button" class="btn small danger" :disabled="isBooked(z)" @click="deleteZone(z)">ลบโซน</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="zone-row">
+            <label>โซนใหม่ <input v-model="newZone.zone" maxlength="10" placeholder="เช่น C" /></label>
+            <label>จำนวนที่นั่ง <input v-model.number="newZone.seats" type="number" min="1" max="200" /></label>
+            <label>ราคา (บาท) <input v-model.number="newZone.price" type="number" min="0" /></label>
+            <button type="button" class="btn small" @click="addZone">➕ เพิ่มโซน</button>
           </div>
         </template>
 
         <div class="row-buttons">
-          <button class="btn">บันทึก</button>
+          <button class="btn">บันทึกข้อมูลคอนเสิร์ต</button>
           <button type="button" class="btn ghost" @click="showForm = false">ยกเลิก</button>
         </div>
       </form>
@@ -237,7 +359,7 @@ if (currentUser.value?.isAdmin) loadAll()
     <template v-if="tab === 'bookings'">
       <table class="data-table">
         <thead>
-          <tr><th>#</th><th>ลูกค้า</th><th>คอนเสิร์ต</th><th>ที่นั่ง</th><th>ยอด</th><th>สถานะ</th><th>วันที่จอง</th></tr>
+          <tr><th>#</th><th>ลูกค้า</th><th>คอนเสิร์ต</th><th>ที่นั่ง</th><th>ยอด</th><th>สถานะ</th><th>วันที่จอง</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="b in bookings" :key="b.Booking_ID">
@@ -248,6 +370,9 @@ if (currentUser.value?.isAdmin) loadAll()
             <td>{{ formatBaht(b.Total_Amount) }}</td>
             <td><span class="badge" :class="b.Booking_Status.toLowerCase()">{{ STATUS_TEXT[b.Booking_Status] }}</span></td>
             <td class="small">{{ b.Booking_Date }}</td>
+            <td>
+              <button v-if="b.Booking_Status === 'Pending'" class="btn small danger" @click="cancelBooking(b)">ยกเลิก</button>
+            </td>
           </tr>
         </tbody>
       </table>

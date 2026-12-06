@@ -21,7 +21,8 @@ function onLogout() {
 
     <div class="user-box">
       <template v-if="currentUser">
-        <span>👤 {{ currentUser.Name }}</span>
+        <span v-if="currentUser.isAdmin">👤 {{ currentUser.Name }}</span>
+        <a v-else href="#/profile" class="profile-link">👤 {{ currentUser.Name }}</a>
         <button class="btn small ghost" @click="onLogout">ออกจากระบบ</button>
       </template>
       <template v-else>

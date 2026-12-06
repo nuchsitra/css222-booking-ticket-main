@@ -70,6 +70,7 @@ pre {
 .nowrap { white-space: nowrap; }
 .ok { color: var(--teal); font-weight: bold; }
 .error { color: #d12c5c; font-weight: bold; }
+.success { color: #138a5b; font-weight: bold; }
 .empty { text-align: center; padding: 3rem 1rem; font-size: 1.2rem; }
 #loading { padding: 4rem; text-align: center; color: var(--muted); }
 
@@ -191,6 +192,8 @@ label { display: grid; gap: 0.2rem; }
 .site-nav a:hover { color: var(--magenta); }
 .admin-link { font-weight: bold; }
 .user-box { display: flex; align-items: center; gap: 0.6rem; }
+.profile-link { color: var(--navy); text-decoration: none; }
+.profile-link:hover { color: var(--magenta); }
 
 .page { max-width: 1140px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
 .back { display: inline-block; margin-bottom: 0.5rem; color: var(--muted); text-decoration: none; }
@@ -411,7 +414,9 @@ label { display: grid; gap: 0.2rem; }
 .dot.reserved { background: var(--yellow); }
 .admin-form h3 { color: var(--purple-dark); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 0.6rem 0; }
-.form-grid.three { grid-template-columns: repeat(3, 1fr); }
+.zone-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.8rem; align-items: end; margin: 0.4rem 0; }
+.zone-table input { width: 6.5rem; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
 .form-grid .wide { grid-column: 1 / -1; }
 .data-table {
   width: 100%;
@@ -605,5 +610,5 @@ details.card summary h2 { display: inline; }
   .hero, .detail, .booking-layout { grid-template-columns: 1fr; }
   .hero .poster, .detail .poster { max-width: 260px; }
   .site-header { flex-wrap: wrap; padding: 0.7rem 1rem; }
-  .sales-row, .file-row { grid-template-columns: 1fr; }
+  .sales-row, .file-row, .zone-row { grid-template-columns: 1fr; }
 }

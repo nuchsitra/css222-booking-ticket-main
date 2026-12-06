@@ -27,20 +27,25 @@ INSERT INTO Concert_Artists (Concert_ID, Artists_ID) VALUES
   (6, 9), (6, 5),
   (7, 10), (7, 6), (7, 7);
 
--- สร้างที่นั่งให้คอนเสิร์ตที่ยังไม่มีที่นั่ง (5–7)
+-- สร้างที่นั่งของคอนเสิร์ต 5–7 (แต่ละงานจัดโซนไม่เหมือนกัน)
 WITH RECURSIVE
-  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 36),
-  zones(zone, price, seats) AS (
-    SELECT 'VIP', 3900, 20 UNION ALL
-    SELECT 'A',   2500, 36 UNION ALL
-    SELECT 'B',   1200, 36
+  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 60),
+  zones(concert_id, zone, price, seats) AS (
+    -- 5 Bubblegum Pop Live: ฮอลล์ 3 โซน
+    SELECT 5, 'VIP', 3900, 16 UNION ALL
+    SELECT 5, 'A',   2500, 30 UNION ALL
+    SELECT 5, 'B',   1200, 30 UNION ALL
+    -- 6 Rock the Cassette: คอนเสิร์ตร็อก หน้าเวที + โซนยืน
+    SELECT 6, 'PIT', 3200, 24 UNION ALL
+    SELECT 6, 'GA',  1800, 60 UNION ALL
+    -- 7 Starlight Acoustic: ริมทะเล ระเบียงไม้ + ชายหาด
+    SELECT 7, 'DECK',  2600, 16 UNION ALL
+    SELECT 7, 'BEACH', 1500, 40
   )
 INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
-SELECT c.Concert_ID, z.zone, numbers.n, z.price
-FROM Concert c
-CROSS JOIN zones z
-JOIN numbers ON numbers.n <= z.seats
-WHERE c.Concert_ID NOT IN (SELECT DISTINCT Concert_ID FROM Seat);
+SELECT z.concert_id, z.zone, numbers.n, z.price
+FROM zones z
+JOIN numbers ON numbers.n <= z.seats;
 
 -- ลูกค้าเพิ่ม 5 คน (id 3–7) รหัสผ่าน 1234 ทุกคน
 INSERT INTO Customer (Name, Username, Password, Phone, Email, Address) VALUES
@@ -63,7 +68,7 @@ INSERT INTO Booking (Customer_ID, Concert_ID, Total_Amount, Booking_Status) VALU
 
 UPDATE Seat SET Booking_ID = 3, Status = 'Sold'     WHERE Concert_ID = 1 AND Zone = 'VIP' AND Seat_No IN (1, 2);
 UPDATE Seat SET Booking_ID = 4, Status = 'Sold'     WHERE Concert_ID = 1 AND Zone = 'A'   AND Seat_No IN (1, 2, 3);
-UPDATE Seat SET Booking_ID = 5, Status = 'Sold'     WHERE Concert_ID = 2 AND Zone = 'B'   AND Seat_No IN (10, 11);
+UPDATE Seat SET Booking_ID = 5, Status = 'Sold'     WHERE Concert_ID = 2 AND Zone = 'GA'  AND Seat_No IN (10, 11);
 UPDATE Seat SET Booking_ID = 6, Status = 'Sold'     WHERE Concert_ID = 2 AND Zone = 'VIP' AND Seat_No = 7;
 UPDATE Seat SET Booking_ID = 7, Status = 'Sold'     WHERE Concert_ID = 3 AND Zone = 'A'   AND Seat_No IN (15, 16);
 UPDATE Seat SET Booking_ID = 8, Status = 'Reserved' WHERE Concert_ID = 5 AND Zone = 'B'   AND Seat_No = 1;

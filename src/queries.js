@@ -36,6 +36,34 @@ FROM Customer
 WHERE Username = ? AND Password = ?;`,
   },
 
+  // ---------- ข้อมูลส่วนตัว ----------
+  getCustomer: {
+    type: 'SELECT',
+    tables: ['Customer'],
+    explain: 'ดึงข้อมูลส่วนตัวของลูกค้าที่ล็อกอินอยู่ (ไม่ดึง Password ออกมาแสดง)',
+    sql: `SELECT Customer_ID, Name, Username, Phone, Email, Address
+FROM Customer
+WHERE Customer_ID = ?;`,
+  },
+
+  updateCustomer: {
+    type: 'UPDATE',
+    tables: ['Customer'],
+    explain: 'แก้ข้อมูลส่วนตัว (Username แก้ไม่ได้ เพราะใช้ล็อกอินและต้องไม่ซ้ำ)',
+    sql: `UPDATE Customer
+SET Name = ?, Phone = ?, Email = ?, Address = ?
+WHERE Customer_ID = ?;`,
+  },
+
+  changePassword: {
+    type: 'UPDATE',
+    tables: ['Customer'],
+    explain: 'เปลี่ยนรหัสผ่าน: WHERE เช็กรหัสเดิมด้วย ถ้ารหัสเดิมผิดจะแก้ได้ 0 แถว = เปลี่ยนไม่สำเร็จ',
+    sql: `UPDATE Customer
+SET Password = ?
+WHERE Customer_ID = ? AND Password = ?;`,
+  },
+
   // ---------- หน้าแรก / ค้นหา ----------
   listConcerts: {
     type: 'SELECT',
@@ -284,19 +312,32 @@ VALUES (?, ?);`,
     type: 'INSERT',
     tables: ['Seat'],
     explain:
-      'สร้างที่นั่งทั้งหมดของคอนเสิร์ตใหม่ในคำสั่งเดียว: WITH RECURSIVE สร้างเลข 1–36 ' +
-      'แล้ว JOIN กับโซน (VIP 20 ที่, A 36 ที่, B 36 ที่) ?1 = Concert_ID, ?2–?4 = ราคาแต่ละโซน',
+      'สร้างที่นั่งของ 1 โซนในคำสั่งเดียว: WITH RECURSIVE สร้างเลข 1 ถึงจำนวนที่ต้องการ ' +
+      'แล้วต่อเลขจากที่นั่งสุดท้ายของโซนนั้น (ถ้าเป็นโซนใหม่เริ่มที่ 1) ' +
+      '?1 = Concert_ID, ?2 = โซน, ?3 = จำนวนที่นั่ง, ?4 = ราคา',
     sql: `WITH RECURSIVE
-  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 36),
-  zones(zone, price, seats) AS (
-    SELECT 'VIP', ?2, 20 UNION ALL
-    SELECT 'A',   ?3, 36 UNION ALL
-    SELECT 'B',   ?4, 36
-  )
+  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < ?3)
 INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
-SELECT ?1, z.zone, numbers.n, z.price
-FROM zones z
-JOIN numbers ON numbers.n <= z.seats;`,
+SELECT ?1, ?2,
+       COALESCE((SELECT MAX(Seat_No) FROM Seat WHERE Concert_ID = ?1 AND Zone = ?2), 0) + n,
+       ?4
+FROM numbers;`,
+  },
+
+  updateZonePrice: {
+    type: 'UPDATE',
+    tables: ['Seat'],
+    explain: 'เปลี่ยนราคาทั้งโซน (ทำได้เฉพาะโซนที่ยังไม่มีคนจอง ราคาในการจองเดิมจะได้ไม่เพี้ยน)',
+    sql: `UPDATE Seat SET Price = ?
+WHERE Concert_ID = ? AND Zone = ?;`,
+  },
+
+  deleteZone: {
+    type: 'DELETE',
+    tables: ['Seat'],
+    explain: 'ลบที่นั่งทั้งโซน (ทำได้เฉพาะโซนที่ยังไม่มีคนจอง)',
+    sql: `DELETE FROM Seat
+WHERE Concert_ID = ? AND Zone = ?;`,
   },
 
   updateConcert: {
@@ -374,14 +415,17 @@ export const journey = [
   { key: 'book', icon: '💺', title: 'จองที่นั่ง', user: 'เลือกที่นั่งแล้วกด "จองที่นั่ง"', transaction: true, steps: ['addBooking', 'reserveSeat'] },
   { key: 'pay', icon: '💳', title: 'ชำระเงิน', user: 'เลือกวิธีจ่ายเงินแล้วกด "ชำระเงิน"', transaction: true, steps: ['getBooking', 'addPayment', 'markBookingPaid', 'markSeatsSold'] },
   { key: 'my', icon: '🎫', title: 'บัตรของฉัน', user: 'เปิดหน้า "บัตรของฉัน" ดูการจองทั้งหมด', steps: ['myBookings'] },
+  { key: 'profile', icon: '👤', title: 'ข้อมูลส่วนตัว', user: 'กดชื่อตัวเองที่หัวเว็บ แก้เบอร์ อีเมล ที่อยู่ หรือเปลี่ยนรหัสผ่าน', steps: ['getCustomer', 'updateCustomer', 'changePassword'] },
   { key: 'cancel', icon: '❌', title: 'ยกเลิกการจอง', user: 'กด "ยกเลิก" ที่การจองที่ยังไม่จ่ายเงิน', transaction: true, steps: ['releaseSeats', 'cancelBooking'] },
 
   // ----- ฝั่งผู้ดูแลระบบ (admin) -----
   { key: 'admin', admin: true, icon: '📊', title: 'แดชบอร์ด', user: 'Admin เปิดหน้าจัดการระบบ ดูตัวเลขสรุปและยอดขาย', steps: ['adminStats', 'adminConcertSales', 'listArtists'] },
-  { key: 'admin-add', admin: true, icon: '➕', title: 'เพิ่มคอนเสิร์ต', user: 'Admin กรอกข้อมูลคอนเสิร์ต เลือกศิลปิน ตั้งราคาโซน แล้วกดบันทึก', transaction: true, steps: ['addConcert', 'addConcertArtist', 'createSeats'] },
-  { key: 'admin-edit', admin: true, icon: '✏️', title: 'แก้ไขคอนเสิร์ต', user: 'Admin แก้ชื่อ วันเวลา หรือสถานที่ แล้วกดบันทึก', steps: ['updateConcert'] },
+  { key: 'admin-add', admin: true, icon: '➕', title: 'เพิ่มคอนเสิร์ต', user: 'Admin กรอกข้อมูลคอนเสิร์ต เลือกศิลปิน ตั้งโซน จำนวนที่นั่ง และราคา แล้วกดบันทึก', transaction: true, steps: ['addConcert', 'addConcertArtist', 'createSeats'] },
+  { key: 'admin-edit', admin: true, icon: '✏️', title: 'แก้ไขคอนเสิร์ต', user: 'Admin แก้ชื่อ วันเวลา สถานที่ หรือเปลี่ยนศิลปิน แล้วกดบันทึก', transaction: true, steps: ['concertArtists', 'updateConcert', 'deleteConcertArtists', 'addConcertArtist'] },
+  { key: 'admin-zone', admin: true, icon: '💺', title: 'จัดการโซนและที่นั่ง', user: 'Admin เพิ่มโซน เพิ่มที่นั่ง เปลี่ยนราคา หรือลบโซนที่ยังไม่มีคนจอง', steps: ['zoneSummary', 'createSeats', 'updateZonePrice', 'deleteZone'] },
   { key: 'admin-delete', admin: true, icon: '🗑️', title: 'ลบคอนเสิร์ต', user: 'Admin กดลบคอนเสิร์ตที่ยังไม่มีคนจอง', transaction: true, steps: ['countConcertBookings', 'deleteConcertSeats', 'deleteConcertArtists', 'deleteConcert'] },
   { key: 'admin-artist', admin: true, icon: '🎙️', title: 'เพิ่มศิลปิน', user: 'Admin พิมพ์ชื่อศิลปินใหม่แล้วกดเพิ่ม', steps: ['addArtist'] },
+  { key: 'admin-cancel', admin: true, icon: '🚫', title: 'ยกเลิกการจองที่ค้างจ่าย', user: 'Admin กดยกเลิกการจองที่ยังไม่จ่าย เพื่อคืนที่นั่งให้คนอื่น', transaction: true, steps: ['releaseSeats', 'cancelBooking'] },
   { key: 'admin-bookings', admin: true, icon: '📋', title: 'ดูการจองทั้งหมด', user: 'Admin เปิดแท็บการจองทั้งหมด', steps: ['allBookings'] },
 ]
 

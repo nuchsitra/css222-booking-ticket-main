@@ -12,7 +12,7 @@ import seedSql from './sql/seed.sql?raw'
 import sampleSql from './sql/sample.sql?raw' // ข้อมูลตัวอย่างเพิ่มเติม (ลบได้)
 import { queries } from './queries.js'
 
-const STORAGE_KEY = 'concert-ticket-db'
+const STORAGE_KEY = 'concert-ticket-db-v2' // เปลี่ยนเลขเมื่อแก้ข้อมูลตั้งต้น → ทุกเครื่องโหลดข้อมูลใหม่
 
 let db = null
 let inTransaction = false

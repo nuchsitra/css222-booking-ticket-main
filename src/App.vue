@@ -14,6 +14,7 @@ import RegisterPage from './pages/RegisterPage.vue'
 import FlowPage from './pages/FlowPage.vue'
 import AdminPage from './pages/AdminPage.vue'
 import AboutPage from './pages/AboutPage.vue'
+import ProfilePage from './pages/ProfilePage.vue'
 </script>
 
 <template>
@@ -29,6 +30,7 @@ import AboutPage from './pages/AboutPage.vue'
       <MyTicketsPage v-else-if="route.name === 'my'" />
       <LoginPage v-else-if="route.name === 'login'" />
       <RegisterPage v-else-if="route.name === 'register'" />
+      <ProfilePage v-else-if="route.name === 'profile'" />
       <AdminPage v-else-if="route.name === 'admin'" />
       <HomePage v-else />
     </main>

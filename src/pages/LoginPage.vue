@@ -3,7 +3,7 @@
 import { ref } from 'vue'
 import { select, startAction } from '../db.js'
 import { setUser, ADMIN_ACCOUNT } from '../session.js'
-import { go } from '../router.js'
+import { go, previousPath } from '../router.js'
 
 const username = ref('')
 const password = ref('')
@@ -24,7 +24,9 @@ function login() {
     return
   }
   setUser(found[0])
-  history.length > 1 ? history.back() : go('')
+  // กลับไปหน้าที่มาก่อนล็อกอิน (เช่น หน้าคอนเสิร์ตที่กำลังเลือกที่นั่ง)
+  const back = ['login', 'register'].includes(previousPath.split('/')[0]) ? '' : previousPath
+  go(back)
 }
 </script>
 
