@@ -1,3 +1,6 @@
 node_modules
 .DS_Store
 .firebase
+
+# สไลด์ประกอบ (ไม่ขึ้น GitHub)
+*.pdf
