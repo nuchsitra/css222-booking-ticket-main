@@ -13,10 +13,14 @@
 
 ---
 
-## ▶ วิธีเปิดเดโม (เครื่องพรีเซนต์ / ไม่ต้องลงอะไร)
+## ▶ วิธีเปิดเว็บ
 
-1. ดับเบิลคลิกไฟล์ **`demo/index.html`** → เปิดใน Edge หรือ Chrome
-2. จบ ใช้ได้เลย ไม่ต้องต่อเน็ต (ฟอนต์ฝังมาในไฟล์แล้ว)
+เปิดลิงก์ **https://css222-booking-ticket.web.app** (Edge หรือ Chrome)
+
+- หน้าเส้นทางข้อมูล: https://css222-booking-ticket.web.app/#/flow
+- หน้าโครงสร้างโปรเจกต์: https://css222-booking-ticket.web.app/#/about
+
+> สำรอง: ถ้าไม่มีเน็ต ดับเบิลคลิกไฟล์ `demo/index.html` ได้เหมือนกัน (เป็นไฟล์เดียวกับที่อยู่บน Firebase)
 
 | บัญชีทดลอง | Username | Password |
 |---|---|---|
@@ -36,16 +40,16 @@
 3. กดกล่องตาราง (เช่น `Seat`) เพื่อดูแถวที่เพิ่งเปลี่ยน
 4. ล็อกอิน `admin / admin` → เพิ่มคอนเสิร์ตใหม่ → กลับมาดูเส้นทาง (`Concert → Concert_Artists → Seat`)
 
-### ขึ้นเว็บด้วย Firebase Hosting
+### อัปเดตเว็บบน Firebase Hosting
 
-มี `firebase.json` ตั้งค่าไว้แล้ว (เอาโฟลเดอร์ `demo/` ขึ้นเว็บ)
+ตั้งค่าไว้แล้วใน `firebase.json` และ `.firebaserc` (โปรเจกต์ `css222-booking-ticket`)
 
 ```bash
-npm install -g firebase-tools   # ครั้งแรกครั้งเดียว
-firebase login                  # ล็อกอิน Google
-npm run build                   # สร้าง demo/index.html ล่าสุด
-firebase deploy --only hosting --project <ชื่อโปรเจกต์ใน Firebase>
+npm run build                    # สร้าง demo/index.html ใหม่
+firebase deploy --only hosting   # อัปโหลดขึ้นเว็บ
 ```
+
+ครั้งแรกในเครื่องใหม่ต้อง `npm install -g firebase-tools` และ `firebase login` ก่อน
 
 > ข้อมูลอยู่ในเบราว์เซอร์ของแต่ละคน: คนที่เปิดลิงก์แต่ละเครื่องจะเห็นข้อมูลตั้งต้นของตัวเอง ไม่เห็นการจองของคนอื่น
 
@@ -82,7 +86,7 @@ npm run dev      # เปิดเว็บแบบแก้โค้ดแล�
 npm run build    # สร้างไฟล์เดโมใหม่ → demo/index.html
 ```
 
-**แก้โค้ดเสร็จ อย่าลืม `npm run build`** ไม่งั้น `demo/index.html` จะยังเป็นเวอร์ชันเก่า
+**แก้โค้ดเสร็จ อย่าลืม `npm run build` แล้ว `firebase deploy --only hosting`** ไม่งั้นเว็บจะยังเป็นเวอร์ชันเก่า
 
 ### ไฟล์ไหนทำอะไร
 

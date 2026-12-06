@@ -4,7 +4,7 @@
   (เนื้อหาเป็นข้อความคงที่ทั้งหมด แก้ได้ที่ array ด้านล่าง)
 -->
 <script setup>
-const TECH = ['Vue 3', 'Vite', 'SQLite (sql.js)', 'vite-plugin-singlefile', 'localStorage']
+const TECH = ['Vue 3', 'Vite', 'SQLite (sql.js)', 'localStorage', 'Firebase Hosting']
 
 // ชั้นการทำงาน: บนสุด = ผู้ใช้ → ล่างสุด = ที่เก็บข้อมูล
 const LAYERS = [
@@ -66,6 +66,7 @@ const PROMPTS = [
   'เพิ่ม admin ไว้จัดการก็ได้',
   'หน้าเว็บอยากให้เหมือนทำงานจริงไปเลยไม่ต้องใส่ข้อความบอก',
   'ขออีกหน้าที่เป็นโครงสร้างโปรเจคนี้',
+  'เปลี่ยนเป็นเอาขึ้น firebase hosting แทน จะได้เปิดจากลิงก์ได้เลย ไม่ต้องเอาไฟล์ไปลงเครื่อง',
 ]
 </script>
 
@@ -83,7 +84,7 @@ const PROMPTS = [
     <!-- ========== 1. ทำงานยังไง ========== -->
     <section class="card">
       <h2>1. เว็บทำงานยังไง</h2>
-      <p class="muted">ไม่มี server · ทุกอย่างรันในเบราว์เซอร์ · ข้อมูลวิ่งจากบนลงล่าง</p>
+      <p class="muted">Firebase Hosting ส่งหน้าเว็บให้เบราว์เซอร์ · ฐานข้อมูลรันในเบราว์เซอร์ · ข้อมูลวิ่งจากบนลงล่าง</p>
       <div class="layers">
         <template v-for="(layer, i) in LAYERS" :key="layer.name">
           <div v-if="i > 0" class="layer-arrow">▼</div>
