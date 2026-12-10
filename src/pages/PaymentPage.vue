@@ -16,28 +16,31 @@ const METHODS = [
 
 const booking = ref(null)
 const method = ref('พร้อมเพย์')
+const loading = ref(true)
 
-function loadBooking() {
+async function loadBooking() {
   startAction('pay')
-  booking.value = select('getBooking', [props.bookingId])[0]
+  booking.value = (await select('getBooking', [props.bookingId]))[0]
+  loading.value = false
 }
 
-function pay() {
+async function pay() {
   startAction('pay')
   const b = booking.value
-  transaction(() => {
-    change('addPayment', [b.Booking_ID, method.value, b.Total_Amount])
-    change('markBookingPaid', [b.Booking_ID])
-    change('markSeatsSold', [b.Booking_ID])
+  await transaction(async () => {
+    await change('addPayment', [b.Booking_ID, method.value, b.Total_Amount])
+    await change('markBookingPaid', [b.Booking_ID])
+    await change('markSeatsSold', [b.Booking_ID])
   })
-  booking.value = select('getBooking', [props.bookingId])[0]
+  booking.value = (await select('getBooking', [props.bookingId]))[0]
 }
 
 loadBooking()
 </script>
 
 <template>
-  <p v-if="!booking || booking.Customer_ID !== currentUser?.Customer_ID" class="empty">
+  <p v-if="loading" class="empty">กำลังโหลด...</p>
+  <p v-else-if="!booking || booking.Customer_ID !== currentUser?.Customer_ID" class="empty">
     ไม่พบการจองนี้ (หรือยังไม่ได้เข้าสู่ระบบ)
   </p>
 

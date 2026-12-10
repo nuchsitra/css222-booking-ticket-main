@@ -9,7 +9,7 @@
            เส้นเชื่อม = SVG วาดทับด้านหลัง
 -->
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { tableInfo, relations } from '../queries.js'
 import { getColumns, countRows, dbVersion } from '../db.js'
 
@@ -21,23 +21,28 @@ const HEADER = 40 // ความสูงหัวกล่อง
 const ROW = 24 // ความสูงต่อ 1 คอลัมน์
 
 // ข้อมูลกล่องตาราง: ตำแหน่ง ขนาด คอลัมน์ จำนวนแถว
-const boxes = computed(() => {
-  dbVersion.value // อ่านไว้ → ข้อมูลเปลี่ยนเมื่อไร คำนวณใหม่ (จำนวนแถวอัปเดต)
-  const result = {}
-  for (const [name, info] of Object.entries(tableInfo)) {
-    const columns = getColumns(name)
-    result[name] = {
-      name,
-      x: info.x,
-      y: info.y,
-      w: BOX_WIDTH,
-      h: HEADER + columns.length * ROW + 8,
-      columns,
-      count: countRows(name),
+// โหลดจาก MySQL ใหม่ทุกครั้งที่ข้อมูลเปลี่ยน (จำนวนแถวอัปเดต)
+const boxes = ref(null)
+watch(
+  dbVersion,
+  async () => {
+    const result = {}
+    for (const [name, info] of Object.entries(tableInfo)) {
+      const columns = await getColumns(name)
+      result[name] = {
+        name,
+        x: info.x,
+        y: info.y,
+        w: BOX_WIDTH,
+        h: HEADER + columns.length * ROW + 8,
+        columns,
+        count: await countRows(name),
+      }
     }
-  }
-  return result
-})
+    boxes.value = result
+  },
+  { immediate: true },
+)
 
 const canvasHeight = computed(() => Math.max(...Object.values(boxes.value).map((b) => b.y + b.h)) + 20)
 
@@ -109,7 +114,8 @@ function middleOf(points) {
 </script>
 
 <template>
-  <div class="diagram-scroll">
+  <p v-if="!boxes" class="muted center">กำลังโหลด...</p>
+  <div v-else class="diagram-scroll">
     <div class="diagram" :style="{ height: canvasHeight + 'px' }">
       <!-- เส้นเชื่อม -->
       <svg class="diagram-lines" :height="canvasHeight">

@@ -4,25 +4,25 @@
   (เนื้อหาเป็นข้อความคงที่ทั้งหมด แก้ได้ที่ array ด้านล่าง)
 -->
 <script setup>
-const TECH = ['Vue 3', 'Vite', 'SQLite (sql.js)', 'localStorage', 'Firebase Hosting']
+const TECH = ['Vue 3', 'Vite', 'Node.js', 'MySQL 8']
 
 // ชั้นการทำงาน: บนสุด = ผู้ใช้ → ล่างสุด = ที่เก็บข้อมูล
 const LAYERS = [
   { icon: '🖱️', name: 'หน้าเว็บ', file: 'pages/*.vue', job: 'ผู้ใช้กดปุ่ม หน้าเว็บเรียกฟังก์ชันที่เกี่ยวข้อง' },
   { icon: '📜', name: 'คำสั่ง SQL', file: 'queries.js', job: 'เก็บ SQL ทุกคำสั่งไว้ที่เดียว พร้อมคำอธิบายและตารางที่ใช้' },
-  { icon: '🔌', name: 'ตัวเชื่อมฐานข้อมูล', file: 'db.js', job: 'select() / change() / transaction() ส่ง SQL พร้อมค่า ? ไปรัน และจด log' },
-  { icon: '🗄️', name: 'SQLite', file: 'sql.js', job: 'รัน SQL จริง ตรวจ PRIMARY KEY / FOREIGN KEY / CHECK ให้' },
-  { icon: '💾', name: 'ที่เก็บข้อมูล', file: 'localStorage', job: 'เซฟไฟล์ฐานข้อมูลไว้ในเบราว์เซอร์ ปิดเปิดใหม่ข้อมูลยังอยู่' },
+  { icon: '🔌', name: 'ตัวเชื่อมฐานข้อมูล', file: 'db.js', job: 'select() / change() / transaction() ส่ง SQL พร้อมค่า ? ไปที่ server และจด log' },
+  { icon: '🖥️', name: 'เซิร์ฟเวอร์', file: 'server.js', job: 'รับ SQL จากหน้าเว็บ ส่งต่อให้ MySQL แล้วส่งผลกลับ' },
+  { icon: '🗄️', name: 'MySQL', file: 'concert_ticket', job: 'รัน SQL จริง ตรวจ PRIMARY KEY / FOREIGN KEY / CHECK และเก็บข้อมูลถาวร' },
 ]
 
 // ตัวอย่าง: กด "จองที่นั่ง" 2 ที่ เกิดอะไรขึ้นบ้าง
 const EXAMPLE = [
   'ConcertPage.vue → ฟังก์ชัน book() ถูกเรียก',
-  'db.js → BEGIN TRANSACTION',
+  'db.js → server.js → MySQL: BEGIN',
   "queries.js → addBooking: INSERT INTO Booking ... (ได้ Booking_ID ใหม่, สถานะ Pending)",
   "queries.js → reserveSeat ×2: UPDATE Seat SET Booking_ID = ?, Status = 'Reserved' WHERE ... AND Status = 'Available'",
   'ถ้าแก้ได้ 0 แถว (มีคนจองตัดหน้า) → ROLLBACK ทั้งชุด / ถ้าครบ → COMMIT',
-  'db.js → เซฟฐานข้อมูลลง localStorage แล้วพาไปหน้าชำระเงิน',
+  'ข้อมูลถูกเก็บใน MySQL แล้วพาไปหน้าชำระเงิน',
 ]
 
 const FILES = [
@@ -31,7 +31,8 @@ const FILES = [
     ['src/sql/seed.sql', 'ข้อมูลตั้งต้น: คอนเสิร์ต, ศิลปิน, สร้างที่นั่งด้วย WITH RECURSIVE'],
     ['src/sql/sample.sql', 'ข้อมูลตัวอย่างเพิ่มเติม (ลบได้)'],
     ['src/queries.js', '⭐ SQL ทุกคำสั่ง + เส้นทางการใช้งาน + ตำแหน่งตารางบนแผนภาพ'],
-    ['src/db.js', 'เปิดฐานข้อมูล, รัน SQL, Transaction, เซฟลงเบราว์เซอร์'],
+    ['src/db.js', 'ส่ง SQL ไปที่ server, Transaction, จด log'],
+    ['server.js', 'เซิร์ฟเวอร์: ส่งหน้าเว็บ + รัน SQL ใน MySQL + สร้างฐานข้อมูลครั้งแรก'],
   ] },
   { group: 'หน้าเว็บ', items: [
     ['src/pages/HomePage.vue', 'หน้าแรก + ค้นหา'],
@@ -52,7 +53,7 @@ const FILES = [
     ['src/session.js', 'ผู้ใช้ที่ล็อกอินอยู่ + บัญชี admin'],
     ['src/style.css', 'ธีมตามสไลด์'],
     ['vite.config.js', 'build เป็นไฟล์เดียว → demo/index.html'],
-    ['firebase.json', 'ตั้งค่า Firebase Hosting'],
+    ['start.bat', 'ดับเบิลคลิกเพื่อเปิดเว็บ'],
   ] },
 ]
 
@@ -89,7 +90,7 @@ const PROMPTS = [
     <!-- ========== 1. ทำงานยังไง ========== -->
     <section class="card">
       <h2>1. เว็บทำงานยังไง</h2>
-      <p class="muted">Firebase Hosting ส่งหน้าเว็บให้เบราว์เซอร์ · ฐานข้อมูลรันในเบราว์เซอร์ · ข้อมูลวิ่งจากบนลงล่าง</p>
+      <p class="muted">server.js ส่งหน้าเว็บให้เบราว์เซอร์ · ข้อมูลเก็บใน MySQL ในเครื่อง · ข้อมูลวิ่งจากบนลงล่าง</p>
       <div class="layers">
         <template v-for="(layer, i) in LAYERS" :key="layer.name">
           <div v-if="i > 0" class="layer-arrow">▼</div>

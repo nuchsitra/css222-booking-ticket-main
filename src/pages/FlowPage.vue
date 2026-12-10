@@ -7,7 +7,7 @@
    - run     : สิ่งที่เพิ่งเกิดขึ้นจริงบนเว็บ (จาก sqlLog พร้อมค่าที่เติมจริง)
 -->
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { queries, journey } from '../queries.js'
 import { sqlLog, dbVersion, getTableData, runRawSql, resetDatabase } from '../db.js'
 import { tableInfo } from '../queries.js'
@@ -100,10 +100,13 @@ const highlight = computed(() => {
 const path = computed(() => Object.keys(highlight.value))
 
 // ---------- ข้อมูลในตาราง ----------
-const tableData = computed(() => {
-  dbVersion.value // ข้อมูลเปลี่ยน → โหลดใหม่
-  return getTableData(viewTable.value)
-})
+// โหลดใหม่ทุกครั้งที่เปลี่ยนตาราง หรือข้อมูลในฐานข้อมูลเปลี่ยน
+const tableData = ref({ columns: [], rows: [] })
+watch(
+  [viewTable, dbVersion],
+  async () => (tableData.value = await getTableData(viewTable.value)),
+  { immediate: true },
+)
 
 function pickTable(name) {
   viewTable.value = name
@@ -115,9 +118,9 @@ const rawSql = ref("SELECT Zone, COUNT(*) AS Seats, SUM(Status = 'Available') AS
 const rawResult = ref(null)
 const rawError = ref('')
 
-function runSql() {
+async function runSql() {
   try {
-    rawResult.value = runRawSql(rawSql.value)
+    rawResult.value = await runRawSql(rawSql.value)
     rawError.value = ''
   } catch (e) {
     rawResult.value = null
@@ -126,7 +129,7 @@ function runSql() {
 }
 
 function reset() {
-  if (confirm('ลบข้อมูลที่ทดลองทั้งหมด (รวมการล็อกอิน) แล้วเริ่มใหม่?')) resetDatabase()
+  if (confirm('ลบข้อมูลที่ทดลองทั้งหมดใน MySQL (รวมการล็อกอิน) แล้วเริ่มใหม่?')) resetDatabase()
 }
 
 // 'SELECT ...' → 'SELECT', 'WITH RECURSIVE ... INSERT' → 'INSERT'
@@ -262,8 +265,8 @@ function isChosen(kind, value) {
       </form>
       <p v-if="rawError" class="error">{{ rawError }}</p>
       <template v-else-if="rawResult">
-        <p v-if="rawResult.length === 0" class="muted">รันสำเร็จ (คำสั่งนี้ไม่มีผลลัพธ์เป็นตาราง)</p>
-        <ResultTable v-for="(r, i) in rawResult" :key="i" :columns="r.columns" :rows="r.values" />
+        <p v-if="!rawResult.rows" class="muted">รันสำเร็จ เปลี่ยน {{ rawResult.changed }} แถว</p>
+        <ResultTable v-else :columns="rawResult.columns" :rows="rawResult.rows" />
       </template>
     </details>
 

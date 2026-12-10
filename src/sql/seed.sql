@@ -4,18 +4,18 @@
 --  (ชื่อคอนเสิร์ตและศิลปินเป็นชื่อสมมติทั้งหมด)
 -- =========================================================
 
--- date('now', '+20 days') = อีก 20 วันนับจากวันที่เปิดเว็บ → คอนเสิร์ตจะอยู่ในอนาคตเสมอ
+-- CURDATE() + INTERVAL 20 DAY = อีก 20 วันนับจากวันที่สร้างฐานข้อมูล → คอนเสิร์ตจะอยู่ในอนาคตเสมอ
 INSERT INTO Concert (Concert_Name, Concert_Date, Concert_Time, Venue_Name, Venue_Address, Description) VALUES
-  ('Neon Dream Fest 2027', date('now', 'localtime', '+20 days'), '18:00',
+  ('Neon Dream Fest 2027', CURDATE() + INTERVAL 20 DAY, '18:00',
    'Pastel Arena', 'ถนนรัชดาภิเษก แขวงห้วยขวาง กรุงเทพฯ',
    'เทศกาลดนตรีป๊อปสีพาสเทลสุดสดใส รวมศิลปินดังเต็มคืน'),
-  ('Y2K Party Night', date('now', 'localtime', '+34 days'), '19:30',
+  ('Y2K Party Night', CURDATE() + INTERVAL 34 DAY, '19:30',
    'Cassette Hall', 'ถนนพระราม 9 แขวงห้วยขวาง กรุงเทพฯ',
    'ย้อนยุคปี 2000 กับเพลงฮิตและดีเจตลอดคืน แต่งตัวธีม Y2K มาเลย!'),
-  ('สายลมแห่งรัก Live', date('now', 'localtime', '+48 days'), '19:00',
+  ('สายลมแห่งรัก Live', CURDATE() + INTERVAL 48 DAY, '19:00',
    'Moonlight Theatre', 'ถนนสุขุมวิท แขวงคลองเตย กรุงเทพฯ',
    'คอนเสิร์ตเพลงรักอบอุ่น ฟังสบายกับวงดนตรีสด'),
-  ('Indie Garden 2027', date('now', 'localtime', '+62 days'), '16:00',
+  ('Indie Garden 2027', CURDATE() + INTERVAL 62 DAY, '16:00',
    'Green Park Stage', 'อำเภอเมือง จังหวัดเชียงใหม่',
    'ดนตรีอินดี้กลางสวน บรรยากาศชิลๆ ท่ามกลางธรรมชาติ');
 
@@ -38,6 +38,7 @@ INSERT INTO Concert_Artists (Concert_ID, Artists_ID) VALUES
 -- สร้างที่นั่งให้ทุกคอนเสิร์ตอัตโนมัติ (ไม่ต้องพิมพ์ทีละแถว)
 --   numbers = ตัวเลข 1–80 (สร้างด้วย WITH RECURSIVE)
 --   zones   = คอนเสิร์ตไหน มีโซนอะไร ราคาเท่าไร กี่ที่นั่ง (แต่ละงานจัดโซนไม่เหมือนกัน)
+INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
 WITH RECURSIVE
   numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 80),
   zones(concert_id, zone, price, seats) AS (
@@ -57,7 +58,6 @@ WITH RECURSIVE
     SELECT 4, 'VIP',   4500, 10 UNION ALL
     SELECT 4, 'STAND',  990, 80
   )
-INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
 SELECT z.concert_id, z.zone, numbers.n, z.price
 FROM zones z
 JOIN numbers ON numbers.n <= z.seats;

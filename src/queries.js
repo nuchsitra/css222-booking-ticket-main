@@ -74,7 +74,7 @@ WHERE Customer_ID = ? AND Password = ?;`,
     sql: `SELECT c.Concert_ID, c.Concert_Name, c.Concert_Date, c.Concert_Time, c.Venue_Name,
        MIN(s.Price) AS Min_Price,
        SUM(s.Status = 'Available') AS Seats_Left,
-       (SELECT GROUP_CONCAT(a.Name, ', ')
+       (SELECT GROUP_CONCAT(a.Name SEPARATOR ', ')
         FROM Concert_Artists ca
         JOIN Artists a ON a.Artists_ID = ca.Artists_ID
         WHERE ca.Concert_ID = c.Concert_ID) AS Artists
@@ -92,12 +92,12 @@ ORDER BY c.Concert_Date;`,
       'ส่วนศิลปินใช้ EXISTS เช็กว่ามีศิลปินชื่อตรงในคอนเสิร์ตนั้นไหม',
     sql: `SELECT c.Concert_ID
 FROM Concert c
-WHERE c.Concert_Name LIKE '%' || ? || '%'
+WHERE c.Concert_Name LIKE CONCAT('%', ?, '%')
    OR EXISTS (SELECT 1
               FROM Concert_Artists ca
               JOIN Artists a ON a.Artists_ID = ca.Artists_ID
               WHERE ca.Concert_ID = c.Concert_ID
-                AND a.Name LIKE '%' || ? || '%');`,
+                AND a.Name LIKE CONCAT('%', ?, '%'));`,
   },
 
   // ---------- หน้ารายละเอียดคอนเสิร์ต ----------
@@ -171,7 +171,7 @@ WHERE Concert_ID = ? AND Zone = ? AND Seat_No = ?
     explain: 'ดึงการจองพร้อมชื่อคอนเสิร์ต (JOIN Concert) และรวมเลขที่นั่ง (GROUP_CONCAT จาก Seat)',
     sql: `SELECT b.Booking_ID, b.Customer_ID, b.Total_Amount, b.Booking_Status,
        c.Concert_Name, c.Concert_Date, c.Concert_Time, c.Venue_Name,
-       GROUP_CONCAT(s.Zone || '-' || s.Seat_No, ', ') AS Seats
+       GROUP_CONCAT(CONCAT(s.Zone, '-', s.Seat_No) SEPARATOR ', ') AS Seats
 FROM Booking b
 JOIN Concert c ON c.Concert_ID = b.Concert_ID
 LEFT JOIN Seat s ON s.Booking_ID = b.Booking_ID
@@ -214,8 +214,8 @@ WHERE Booking_ID = ?;`,
       '(LEFT JOIN เพราะบางการจองยังไม่มีที่นั่งหรือยังไม่จ่ายเงิน)',
     sql: `SELECT b.Booking_ID, b.Booking_Date, b.Total_Amount, b.Booking_Status,
        c.Concert_Name, c.Concert_Date, c.Concert_Time, c.Venue_Name,
-       GROUP_CONCAT(s.Zone || '-' || s.Seat_No, ', ') AS Seats,
-       p.Payment_Method
+       GROUP_CONCAT(CONCAT(s.Zone, '-', s.Seat_No) SEPARATOR ', ') AS Seats,
+       MAX(p.Payment_Method) AS Payment_Method
 FROM Booking b
 JOIN Concert c       ON c.Concert_ID = b.Concert_ID
 LEFT JOIN Seat s     ON s.Booking_ID = b.Booking_ID
@@ -314,14 +314,16 @@ VALUES (?, ?);`,
     explain:
       'สร้างที่นั่งของ 1 โซนในคำสั่งเดียว: WITH RECURSIVE สร้างเลข 1 ถึงจำนวนที่ต้องการ ' +
       'แล้วต่อเลขจากที่นั่งสุดท้ายของโซนนั้น (ถ้าเป็นโซนใหม่เริ่มที่ 1) ' +
-      '?1 = Concert_ID, ?2 = โซน, ?3 = จำนวนที่นั่ง, ?4 = ราคา',
-    sql: `WITH RECURSIVE
-  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < ?3)
-INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
-SELECT ?1, ?2,
-       COALESCE((SELECT MAX(Seat_No) FROM Seat WHERE Concert_ID = ?1 AND Zone = ?2), 0) + n,
-       ?4
-FROM numbers;`,
+      'ค่า ? เรียงเป็น Concert_ID, โซน, จำนวนที่นั่ง, ราคา',
+    sql: `INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
+WITH RECURSIVE
+  z(Concert_ID, Zone, Seats, Price) AS (SELECT ?, ?, ?, ?),
+  numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers, z WHERE n < z.Seats)
+SELECT z.Concert_ID, z.Zone,
+       COALESCE((SELECT MAX(s.Seat_No) FROM Seat s
+                 WHERE s.Concert_ID = z.Concert_ID AND s.Zone = z.Zone), 0) + n,
+       z.Price
+FROM z, numbers;`,
   },
 
   updateZonePrice: {
@@ -389,8 +391,8 @@ WHERE Concert_ID = ?;`,
     explain: 'การจองทั้งหมดในระบบ JOIN 5 ตาราง เพื่อรู้ว่าใครจอง คอนเสิร์ตไหน ที่นั่งไหน จ่ายยัง',
     sql: `SELECT b.Booking_ID, cu.Name AS Customer_Name, cu.Username,
        c.Concert_Name, b.Booking_Date, b.Total_Amount, b.Booking_Status,
-       GROUP_CONCAT(s.Zone || '-' || s.Seat_No, ', ') AS Seats,
-       p.Payment_Method
+       GROUP_CONCAT(CONCAT(s.Zone, '-', s.Seat_No) SEPARATOR ', ') AS Seats,
+       MAX(p.Payment_Method) AS Payment_Method
 FROM Booking b
 JOIN Customer cu    ON cu.Customer_ID = b.Customer_ID
 JOIN Concert c      ON c.Concert_ID   = b.Concert_ID

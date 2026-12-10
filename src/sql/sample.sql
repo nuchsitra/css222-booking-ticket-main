@@ -1,19 +1,18 @@
 -- =========================================================
 --  ข้อมูลตัวอย่างเพิ่มเติม (ไว้ให้เว็บและหน้า admin ดูมีข้อมูล)
 --
---  ★ ลบทิ้งได้: ลบไฟล์นี้ + ลบ 2 บรรทัดที่มีคำว่า sampleSql ใน src/db.js
---    แล้วรัน npm run build ใหม่
+--  ★ ลบทิ้งได้: ลบไฟล์นี้ + ลบคำว่า 'sample' ใน server.js แล้วกดรีเซ็ตฐานข้อมูล
 -- =========================================================
 
 -- คอนเสิร์ตเพิ่ม 3 งาน (id 5–7)
 INSERT INTO Concert (Concert_Name, Concert_Date, Concert_Time, Venue_Name, Venue_Address, Description) VALUES
-  ('Bubblegum Pop Live', date('now', 'localtime', '+75 days'), '18:30',
+  ('Bubblegum Pop Live', CURDATE() + INTERVAL 75 DAY, '18:30',
    'Candy Dome', 'ถนนแจ้งวัฒนะ อำเภอปากเกร็ด นนทบุรี',
    'คอนเสิร์ตป๊อปหวานๆ สีชมพูทั้งฮอลล์ พร้อมโซนถ่ายรูป'),
-  ('Rock the Cassette', date('now', 'localtime', '+90 days'), '20:00',
+  ('Rock the Cassette', CURDATE() + INTERVAL 90 DAY, '20:00',
    'Cassette Hall', 'ถนนพระราม 9 แขวงห้วยขวาง กรุงเทพฯ',
    'คืนแห่งดนตรีร็อกยุค 2000 เสียงกีตาร์จัดเต็ม'),
-  ('Starlight Acoustic', date('now', 'localtime', '+105 days'), '17:00',
+  ('Starlight Acoustic', CURDATE() + INTERVAL 105 DAY, '17:00',
    'Seaside Stage', 'หาดจอมเทียน อำเภอบางละมุง ชลบุรี',
    'ดนตรีอะคูสติกริมทะเลตอนพระอาทิตย์ตก');
 
@@ -28,6 +27,7 @@ INSERT INTO Concert_Artists (Concert_ID, Artists_ID) VALUES
   (7, 10), (7, 6), (7, 7);
 
 -- สร้างที่นั่งของคอนเสิร์ต 5–7 (แต่ละงานจัดโซนไม่เหมือนกัน)
+INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
 WITH RECURSIVE
   numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < 60),
   zones(concert_id, zone, price, seats) AS (
@@ -42,7 +42,6 @@ WITH RECURSIVE
     SELECT 7, 'DECK',  2600, 16 UNION ALL
     SELECT 7, 'BEACH', 1500, 40
   )
-INSERT INTO Seat (Concert_ID, Zone, Seat_No, Price)
 SELECT z.concert_id, z.zone, numbers.n, z.price
 FROM zones z
 JOIN numbers ON numbers.n <= z.seats;

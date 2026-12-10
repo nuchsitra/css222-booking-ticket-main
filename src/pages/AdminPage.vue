@@ -35,17 +35,17 @@ const newZone = ref({ zone: '', seats: 20, price: 1000 })
 const message = ref('')
 
 // ---------- โหลดข้อมูล ----------
-function loadAll() {
+async function loadAll() {
   startAction('admin')
-  stats.value = select('adminStats')[0]
-  concerts.value = select('adminConcertSales')
-  artists.value = select('listArtists')
+  stats.value = (await select('adminStats'))[0]
+  concerts.value = await select('adminConcertSales')
+  artists.value = await select('listArtists')
 }
 
-function openBookings() {
+async function openBookings() {
   tab.value = 'bookings'
   startAction('admin-bookings')
-  bookings.value = select('allBookings')
+  bookings.value = await select('allBookings')
 }
 
 // ---------- คอนเสิร์ต ----------
@@ -55,24 +55,24 @@ function openAddForm() {
   showForm.value = true
 }
 
-function openEditForm(c) {
+async function openEditForm(c) {
   startAction('admin-edit')
-  const artistIds = select('concertArtists', [c.Concert_ID]).map((a) => a.Artists_ID)
+  const artistIds = (await select('concertArtists', [c.Concert_ID])).map((a) => a.Artists_ID)
   form.value = { ...emptyForm(), ...c, artistIds }
   editingId.value = c.Concert_ID
   showForm.value = true
-  loadZones()
+  await loadZones()
 }
 
 // ---------- โซนและที่นั่ง (ตอนแก้ไขคอนเสิร์ต) ----------
-function loadZones() {
-  zones.value = select('zoneSummary', [editingId.value]).map((z) => ({ ...z, newPrice: z.Price, addSeats: 10 }))
+async function loadZones() {
+  zones.value = (await select('zoneSummary', [editingId.value])).map((z) => ({ ...z, newPrice: z.Price, addSeats: 10 }))
 }
 
 // โซนที่มีคนจองแล้ว ห้ามเปลี่ยนราคา/ลบ (ไม่งั้นราคาในการจองเดิมจะไม่ตรง)
 const isBooked = (z) => z.Available < z.Total
 
-function addZone() {
+async function addZone() {
   const z = newZone.value
   const name = z.zone.trim()
   if (!name) return
@@ -81,38 +81,38 @@ function addZone() {
     return
   }
   startAction('admin-zone')
-  change('createSeats', [editingId.value, name, z.seats, z.price])
+  await change('createSeats', [editingId.value, name, z.seats, z.price])
   message.value = `เพิ่มโซน ${name} (${z.seats} ที่) แล้ว`
   newZone.value = { zone: '', seats: 20, price: 1000 }
-  afterZoneChange()
+  await afterZoneChange()
 }
 
-function addSeats(z) {
+async function addSeats(z) {
   startAction('admin-zone')
-  change('createSeats', [editingId.value, z.Zone, z.addSeats, z.Price])
+  await change('createSeats', [editingId.value, z.Zone, z.addSeats, z.Price])
   message.value = `เพิ่มที่นั่งโซน ${z.Zone} อีก ${z.addSeats} ที่แล้ว`
-  afterZoneChange()
+  await afterZoneChange()
 }
 
-function updatePrice(z) {
+async function updatePrice(z) {
   startAction('admin-zone')
-  change('updateZonePrice', [z.newPrice, editingId.value, z.Zone])
+  await change('updateZonePrice', [z.newPrice, editingId.value, z.Zone])
   message.value = `เปลี่ยนราคาโซน ${z.Zone} เป็น ${formatBaht(z.newPrice)} แล้ว`
-  afterZoneChange()
+  await afterZoneChange()
 }
 
-function deleteZone(z) {
+async function deleteZone(z) {
   if (!confirm(`ลบโซน ${z.Zone} (${z.Total} ที่)?`)) return
   startAction('admin-zone')
-  change('deleteZone', [editingId.value, z.Zone])
+  await change('deleteZone', [editingId.value, z.Zone])
   message.value = `ลบโซน ${z.Zone} แล้ว`
-  afterZoneChange()
+  await afterZoneChange()
 }
 
-function afterZoneChange() {
+async function afterZoneChange() {
   startAction('admin-zone')
-  loadZones()
-  concerts.value = select('adminConcertSales')
+  await loadZones()
+  concerts.value = await select('adminConcertSales')
 }
 
 // ฟอร์มเพิ่มคอนเสิร์ต: เพิ่ม/ลบแถวโซน
@@ -120,7 +120,7 @@ function addZoneRow() {
   form.value.zones.push({ zone: '', seats: 20, price: 1000 })
 }
 
-function saveConcert() {
+async function saveConcert() {
   const f = form.value
   if (!editingId.value) {
     const names = f.zones.map((z) => z.zone.trim())
@@ -133,68 +133,68 @@ function saveConcert() {
     // แก้ไข: ข้อมูลคอนเสิร์ต + ศิลปิน (ลบการผูกเดิมทั้งหมด แล้วผูกใหม่ตามที่เลือก)
     const id = editingId.value
     startAction('admin-edit')
-    transaction(() => {
-      change('updateConcert', [...info, id])
-      change('deleteConcertArtists', [id])
-      for (const artistId of f.artistIds) change('addConcertArtist', [id, artistId])
+    await transaction(async () => {
+      await change('updateConcert', [...info, id])
+      await change('deleteConcertArtists', [id])
+      for (const artistId of f.artistIds) await change('addConcertArtist', [id, artistId])
     })
     message.value = `แก้ไข "${f.Concert_Name}" แล้ว`
   } else {
     // เพิ่มใหม่: คอนเสิร์ต → ผูกศิลปิน → สร้างที่นั่ง (ทำเป็นชุดเดียวใน transaction)
     startAction('admin-add')
-    transaction(() => {
-      const { newId } = change('addConcert', info)
-      for (const artistId of f.artistIds) change('addConcertArtist', [newId, artistId])
-      for (const z of f.zones) change('createSeats', [newId, z.zone.trim(), z.seats, z.price])
+    await transaction(async () => {
+      const { newId } = await change('addConcert', info)
+      for (const artistId of f.artistIds) await change('addConcertArtist', [newId, artistId])
+      for (const z of f.zones) await change('createSeats', [newId, z.zone.trim(), z.seats, z.price])
     })
     const total = f.zones.reduce((sum, z) => sum + z.seats, 0)
     message.value = `เพิ่ม "${f.Concert_Name}" พร้อมที่นั่ง ${total} ที่แล้ว`
   }
   showForm.value = false
-  loadAll()
+  await loadAll()
 }
 
-function deleteConcert(c) {
+async function deleteConcert(c) {
   if (!confirm(`ลบคอนเสิร์ต "${c.Concert_Name}"?`)) return
   startAction('admin-delete')
   try {
-    transaction(() => {
-      const { Bookings } = select('countConcertBookings', [c.Concert_ID])[0]
+    await transaction(async () => {
+      const { Bookings } = (await select('countConcertBookings', [c.Concert_ID]))[0]
       if (Bookings > 0) throw new Error(`มีการจองแล้ว ${Bookings} รายการ ลบไม่ได้`)
 
       // ลบตารางลูกก่อน แล้วค่อยลบตารางแม่
-      change('deleteConcertSeats', [c.Concert_ID])
-      change('deleteConcertArtists', [c.Concert_ID])
-      change('deleteConcert', [c.Concert_ID])
+      await change('deleteConcertSeats', [c.Concert_ID])
+      await change('deleteConcertArtists', [c.Concert_ID])
+      await change('deleteConcert', [c.Concert_ID])
     })
     message.value = `ลบ "${c.Concert_Name}" แล้ว`
   } catch (e) {
     message.value = 'ลบไม่สำเร็จ: ' + e.message
   }
-  loadAll()
+  await loadAll()
 }
 
 // ---------- ยกเลิกการจองที่ยังไม่จ่าย (คืนที่นั่ง) ----------
-function cancelBooking(b) {
+async function cancelBooking(b) {
   if (!confirm(`ยกเลิกการจอง #${b.Booking_ID} ของ ${b.Customer_Name}? ที่นั่งจะถูกคืน`)) return
   startAction('admin-cancel')
-  transaction(() => {
-    change('releaseSeats', [b.Booking_ID])
-    change('cancelBooking', [b.Booking_ID])
+  await transaction(async () => {
+    await change('releaseSeats', [b.Booking_ID])
+    await change('cancelBooking', [b.Booking_ID])
   })
   message.value = `ยกเลิกการจอง #${b.Booking_ID} แล้ว`
-  loadAll()
-  bookings.value = select('allBookings')
+  await loadAll()
+  bookings.value = await select('allBookings')
 }
 
 // ---------- ศิลปิน ----------
-function addArtist() {
+async function addArtist() {
   if (!newArtist.value.trim()) return
   startAction('admin-artist')
-  change('addArtist', [newArtist.value.trim()])
+  await change('addArtist', [newArtist.value.trim()])
   message.value = `เพิ่มศิลปิน "${newArtist.value.trim()}" แล้ว`
   newArtist.value = ''
-  loadAll()
+  await loadAll()
 }
 
 if (currentUser.value?.isAdmin) loadAll()

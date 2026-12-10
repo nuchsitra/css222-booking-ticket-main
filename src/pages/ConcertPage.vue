@@ -16,31 +16,33 @@ const zones = ref([])
 const seats = ref([])
 const selected = ref([]) // ที่นั่งที่กำลังเลือก
 const error = ref('')
+const loading = ref(true)
 
 const total = computed(() => selected.value.reduce((sum, s) => sum + s.Price, 0))
 
-function loadConcert() {
+async function loadConcert() {
   startAction('concert')
-  concert.value = select('getConcert', [props.concertId])[0]
-  artists.value = select('concertArtists', [props.concertId])
-  zones.value = select('zoneSummary', [props.concertId])
-  seats.value = select('concertSeats', [props.concertId])
+  concert.value = (await select('getConcert', [props.concertId]))[0]
+  artists.value = await select('concertArtists', [props.concertId])
+  zones.value = await select('zoneSummary', [props.concertId])
+  seats.value = await select('concertSeats', [props.concertId])
+  loading.value = false
 }
 
-function book() {
+async function book() {
   // ยังไม่ล็อกอิน → ไปหน้าเข้าสู่ระบบก่อน
   if (!currentUser.value) return go('login')
   if (currentUser.value.isAdmin) return alert('บัญชี admin จองบัตรไม่ได้ กรุณาใช้บัญชีลูกค้า')
 
   startAction('book')
   try {
-    const bookingId = transaction(() => {
+    const bookingId = await transaction(async () => {
       // 1) สร้างการจอง (Pending)
-      const { newId } = change('addBooking', [currentUser.value.Customer_ID, props.concertId, total.value])
+      const { newId } = await change('addBooking', [currentUser.value.Customer_ID, props.concertId, total.value])
 
       // 2) จองที่นั่งทีละที่ ถ้าที่ไหนแก้ไม่ได้ (changed = 0) แปลว่ามีคนจองตัดหน้า → โยน error → ROLLBACK
       for (const seat of selected.value) {
-        const { changed } = change('reserveSeat', [newId, props.concertId, seat.Zone, seat.Seat_No])
+        const { changed } = await change('reserveSeat', [newId, props.concertId, seat.Zone, seat.Seat_No])
         if (changed === 0) throw new Error(`ที่นั่ง ${seat.Zone}-${seat.Seat_No} ถูกจองไปแล้ว`)
       }
       return newId
@@ -57,7 +59,8 @@ loadConcert()
 </script>
 
 <template>
-  <p v-if="!concert" class="empty">ไม่พบคอนเสิร์ตนี้</p>
+  <p v-if="loading" class="empty">กำลังโหลด...</p>
+  <p v-else-if="!concert" class="empty">ไม่พบคอนเสิร์ตนี้</p>
 
   <template v-else>
     <a href="#/" class="back">← กลับหน้าแรก</a>

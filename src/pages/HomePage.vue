@@ -17,17 +17,18 @@ const shownConcerts = computed(() => {
   return concerts.value.filter((c) => matchedIds.value.includes(c.Concert_ID))
 })
 
-function loadConcerts() {
+async function loadConcerts() {
   startAction('home')
-  concerts.value = select('listConcerts')
+  concerts.value = await select('listConcerts')
 }
 
-function search() {
+async function search() {
   const word = keyword.value.trim()
   if (word === '') return clearSearch()
 
   startAction('search')
-  matchedIds.value = select('searchConcerts', [word, word]).map((row) => row.Concert_ID)
+  const found = await select('searchConcerts', [word, word])
+  matchedIds.value = found.map((row) => row.Concert_ID)
 }
 
 function clearSearch() {

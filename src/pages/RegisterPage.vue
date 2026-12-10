@@ -9,18 +9,19 @@ import { go } from '../router.js'
 const form = ref({ Name: '', Username: '', Password: '', Phone: '', Email: '', Address: '' })
 const error = ref('')
 
-function register() {
+async function register() {
   const f = form.value
   startAction('register')
 
   // 1) Username ซ้ำไหม
-  if (select('checkUsername', [f.Username]).length > 0) {
+  const sameName = await select('checkUsername', [f.Username])
+  if (sameName.length > 0) {
     error.value = 'Username นี้มีคนใช้แล้ว ลองชื่ออื่น'
     return
   }
 
   // 2) เพิ่มลูกค้าใหม่ แล้วล็อกอินให้เลย
-  const { newId } = change('addCustomer', [f.Name, f.Username, f.Password, f.Phone, f.Email, f.Address])
+  const { newId } = await change('addCustomer', [f.Name, f.Username, f.Password, f.Phone, f.Email, f.Address])
   setUser({ Customer_ID: newId, Name: f.Name, Username: f.Username })
   go('')
 }

@@ -9,23 +9,23 @@ const message = ref('')
 const pw = ref({ old: '', new: '' })
 const pwMessage = ref('')
 
-function load() {
+async function load() {
   if (!currentUser.value || currentUser.value.isAdmin) return
   startAction('profile')
-  form.value = select('getCustomer', [currentUser.value.Customer_ID])[0]
+  form.value = (await select('getCustomer', [currentUser.value.Customer_ID]))[0]
 }
 
-function save() {
+async function save() {
   const f = form.value
   startAction('profile')
-  change('updateCustomer', [f.Name, f.Phone, f.Email, f.Address, f.Customer_ID])
+  await change('updateCustomer', [f.Name, f.Phone, f.Email, f.Address, f.Customer_ID])
   setUser({ ...currentUser.value, Name: f.Name }) // ชื่อบนหัวเว็บเปลี่ยนตาม
   message.value = 'บันทึกแล้ว'
 }
 
-function changePassword() {
+async function changePassword() {
   startAction('profile')
-  const { changed } = change('changePassword', [pw.value.new, form.value.Customer_ID, pw.value.old])
+  const { changed } = await change('changePassword', [pw.value.new, form.value.Customer_ID, pw.value.old])
   pwMessage.value = changed === 1 ? 'เปลี่ยนรหัสผ่านแล้ว' : 'รหัสผ่านเดิมไม่ถูกต้อง'
   pw.value = { old: '', new: '' }
 }

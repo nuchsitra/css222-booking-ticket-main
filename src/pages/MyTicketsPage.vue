@@ -7,18 +7,18 @@ import { formatDate, formatBaht, STATUS_TEXT } from '../utils.js'
 
 const bookings = ref([])
 
-function loadBookings() {
+async function loadBookings() {
   if (!currentUser.value || currentUser.value.isAdmin) return
   startAction('my')
-  bookings.value = select('myBookings', [currentUser.value.Customer_ID])
+  bookings.value = await select('myBookings', [currentUser.value.Customer_ID])
 }
 
-function cancel(bookingId) {
+async function cancel(bookingId) {
   if (!confirm('ยืนยันยกเลิกการจองนี้? ที่นั่งจะถูกคืนให้คนอื่นจองได้')) return
   startAction('cancel')
-  transaction(() => {
-    change('releaseSeats', [bookingId])
-    change('cancelBooking', [bookingId])
+  await transaction(async () => {
+    await change('releaseSeats', [bookingId])
+    await change('cancelBooking', [bookingId])
   })
   loadBookings()
 }

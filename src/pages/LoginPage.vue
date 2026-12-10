@@ -9,7 +9,7 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 
-function login() {
+async function login() {
   // แอดมิน: เช็กกับบัญชีในโค้ด
   if (username.value === ADMIN_ACCOUNT.username && password.value === ADMIN_ACCOUNT.password) {
     setUser({ isAdmin: true, Name: 'ผู้ดูแลระบบ' })
@@ -18,7 +18,7 @@ function login() {
 
   // ลูกค้า: หาในตาราง Customer
   startAction('login')
-  const found = select('login', [username.value.trim(), password.value])
+  const found = await select('login', [username.value.trim(), password.value])
   if (found.length === 0) {
     error.value = 'Username หรือ Password ไม่ถูกต้อง'
     return

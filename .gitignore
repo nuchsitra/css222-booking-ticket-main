@@ -1,6 +1,8 @@
 node_modules
 .DS_Store
-.firebase
+
+# รหัสผ่าน MySQL ของแต่ละเครื่อง (ไม่ขึ้น GitHub)
+mysql-password.txt
 
 # สไลด์ประกอบ (ไม่ขึ้น GitHub)
 *.pdf
