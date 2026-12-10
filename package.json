@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "vite build && node server.js",
+    "start": "vite build && node server.js --open",
     "build": "vite build"
   },
   "dependencies": {

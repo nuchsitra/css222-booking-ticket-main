@@ -8,6 +8,7 @@ if not exist node_modules (
   call npm install
 )
 
-rem สร้างหน้าเว็บ แล้วเปิดเซิร์ฟเวอร์ (เบราว์เซอร์จะเปิดเอง)
+rem สร้างหน้าเว็บใหม่ แล้วเปิดเว็บ
+rem (ถ้าเว็บเปิดอยู่แล้วเบื้องหลัง → แค่เปิดเบราว์เซอร์ แล้วหน้าต่างนี้ปิดเอง)
 call npm start
-pause
+if errorlevel 1 pause

@@ -29,12 +29,22 @@ async function createTables() {
   await conn.end()
 }
 
+// ต่อ MySQL (ตอนเพิ่งเปิดเครื่อง MySQL อาจยังไม่พร้อม → ลองใหม่ทุก 5 วินาที สูงสุด 1 นาที)
+let setup
+for (let i = 1; !setup; i++) {
+  try {
+    setup = await mysql.createConnection(MYSQL)
+  } catch (error) {
+    if (i === 12) {
+      console.log('❌ ต่อ MySQL ไม่ได้: ' + error.message)
+      console.log('   → เช็กว่า MySQL เปิดอยู่ และรหัสผ่านในไฟล์ mysql-password.txt ถูกต้อง')
+      process.exit(1)
+    }
+    await new Promise((wait) => setTimeout(wait, 5000))
+  }
+}
+
 // ครั้งแรก: ยังไม่มีฐานข้อมูล → สร้างให้
-const setup = await mysql.createConnection(MYSQL).catch((error) => {
-  console.log('❌ ต่อ MySQL ไม่ได้: ' + error.message)
-  console.log('   → เช็กว่า MySQL เปิดอยู่ และรหัสผ่านในไฟล์ mysql-password.txt ถูกต้อง')
-  process.exit(1)
-})
 await setup.query(`CREATE DATABASE IF NOT EXISTS ${DATABASE}`)
 const [tables] = await setup.query(`SHOW TABLES FROM ${DATABASE}`)
 await setup.end()
@@ -83,9 +93,20 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
+// node server.js --open = เปิดเบราว์เซอร์ให้ด้วย (start.bat ใช้แบบนี้)
+const openBrowser = () => process.argv.includes('--open') && exec(`start http://localhost:${PORT}`)
+
 server.listen(PORT, () => {
   console.log(`เว็บเปิดแล้วที่ http://localhost:${PORT}  (ปิดหน้าต่างนี้ = ปิดเว็บ)`)
-  exec(`start http://localhost:${PORT}`) // เปิดเบราว์เซอร์ให้เลย
+  openBrowser()
+})
+
+// เซิร์ฟเวอร์เปิดอยู่แล้ว (เช่น เปิดเองตอนเปิดเครื่อง) → แค่เปิดเบราว์เซอร์ แล้วจบ
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error
+  console.log('เว็บเปิดอยู่แล้วที่ http://localhost:' + PORT)
+  openBrowser()
+  process.exit(0)
 })
 
 // ---------- ฟังก์ชันช่วย ----------
